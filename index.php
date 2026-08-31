@@ -1,10 +1,22 @@
 <?php
     include "conexao.php";
-    $consultaSql = "select * from tbl_Vagas";
+    $consultaSql = "select vaga_id,titulo,descricao,salario,localizacao from tbl_Vagas";
     // executando a consulta
     $execConsulta = $cn->query($consultaSql);
     // criando um array de vagas
     $vagas = $execConsulta->fetchAll();
+    
+    //motor de busca
+    $consultaVaga = "select vaga_id,titulo,descricao,salario,localizacao 
+                    from tbl_Vagas where status = 'ativa' 
+                    and titulo like :buscaVaga 
+                    or descricao like :buscaVaga";
+
+    $preparaVaga = $cn->prepare($consultaVaga);
+    $valorBusca = isset($_GET['busca']) ? trim('%' . $_GET['busca'] . '%') : "";
+    $preparaVaga->bindValue('buscaVaga', $valorBusca);
+    $preparaVaga->execute();
+    $vagas = $preparaVaga->fetchAll();
 ?>
 
 <!DOCTYPE html>
@@ -13,7 +25,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Agência de Empregos - Conectando Talentos</title>
-    <link rel="stylesheet" href="css/estilos.css">
+    <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
 
@@ -32,6 +44,7 @@
         </div>
     </header>
 
+
     <!-- 2. SEÇÃO HERO -->
     <section class="hero">
         <div class="container">
@@ -48,7 +61,7 @@
     <section class="search-section">
         <div class="container">
             <!-- Os alunos usarão o method="GET" aqui para realizar a busca via PHP -->
-            <form class="search-form" action="" method="GET">
+            <form class="search-form" action="index.php" method="GET">
                 <input type="text" name="busca" class="search-input" placeholder="Digite o cargo ex: Desenvolvedor PHP, Estágio...">
                 <button type="submit" class="btn-search">Buscar Vagas</button>
             </form>
@@ -60,51 +73,24 @@
         <h2 class="section-title">Vagas Disponíveis</h2>
         
         <div class="jobs-grid">
-            
             <!-- [AQUI ENTRARÁ O LOOP DO PHP DOS ALUNOS (while/foreach)] -->
-            
-            <!-- CARD EXEMPLO 1 (MOCK) -->
-            <article class="job-card">
-                <div>
-                    <h3 class="job-title">Desenvolvedor Back-End Junior</h3>
-                    <div class="job-company">Tech Solutions Ltda</div>
-                    <div class="job-details">
-                        <p><strong>Localização:</strong> São Paulo - SP (Híbrido)</p>
-                        <p><strong>Salário:</strong> R$ 1.000,00</p>
-                    </div>
-                </div>
-                <!-- O link levará para a página de detalhes/candidatura passando o ID via GET -->
-                <a href="vaga.php?id=1" class="btn-apply">Ver Detalhes</a>
-            </article>
-
-            <!-- CARD EXEMPLO 2 (MOCK) -->
-            <article class="job-card">
-                <div>
-                    <h3 class="job-title">Estágio em Desenvolvimento Web</h3>
-                    <div class="job-company">Inova Apps</div>
-                    <div class="job-details">
-                        <p><strong>Localização:</strong> Remoto</p>
-                        <p><strong>Salário:</strong> R$ 1.000,00</p>
-                    </div>
-                </div>
-                <a href="vaga.php?id=2" class="btn-apply">Ver Detalhes</a>
-            </article>
-
-            <!-- CARD EXEMPLO 3 (MOCK) -->
-            <article class="job-card">
-                <div>
-                    <h3 class="job-title">Programador Full Stack PHP / Vue</h3>
-                    <div class="job-company">Global Digital</div>
-                    <div class="job-details">
-                        <p><strong>Localização:</strong> Curitiba - PR (Presencial)</p>
-                        <p><strong>Salário:</strong> R$ 1.000,00</p>
-                    </div>
-                </div>
-                <a href="vaga.php?id=3" class="btn-apply">Ver Detalhes</a>
-            </article>
-
+            <?php
+                if(count($vagas) > 0):
+                    foreach($vagas as $vaga):?>
+                        <article class="job-card">
+                            <div>
+                                <h3 class="job-title"><?= htmlspecialchars($vaga['titulo']) ?></h3>
+                                <div class="job-details">
+                                    <p><strong>Localização: </strong><?= htmlspecialchars($vaga['localizacao']) ?></p>
+                                    <p><strong>Salário: </strong>R$:<?= htmlspecialchars($vaga['salario'])?></p>
+                                </div>
+                            </div>
+                            <!-- O link levará para a página de detalhes/candidatura passando o ID via GET -->
+                            <a href="vagas.php?id=<?= $vaga['vaga_id']?>" class="btn-apply">Ver Detalhes</a>
+                        </article>
             <!-- [FIM DO LOOP DO PHP] -->
-
+                    <?php endforeach;?>
+                <?php endif; ?>
         </div>
     </main>
 
